@@ -1,0 +1,2 @@
+source_file,label,flow_duration_ms,in_bytes,out_bytes,in_pkts,out_pkts,applied_delay_mean_ms,src_to_dst_iat_ms_min,src_to_dst_iat_ms_max,src_to_dst_iat_ms_mean,src_to_dst_iat_ms_std,dst_to_src_iat_ms_min,dst_to_src_iat_ms_max,dst_to_src_iat_ms_mean,dst_to_src_iat_ms_std,pkt_len_min,pkt_len_max,pkt_len_mean,pkt_len_std
+captures\benign_packets.csv,0,8002.285003662109,11412,1016,202,201,0.0,0.0,2016.3168907165527,30.84774654690582,140.90123721783374,0.4839897155761719,44.155120849609375,8.811145279537978,6.200126911897439,2.0,57.0,30.838709677419356,25.953964033981293

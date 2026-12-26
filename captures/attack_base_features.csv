@@ -1,0 +1,2 @@
+source_file,label,flow_duration_ms,in_bytes,out_bytes,in_pkts,out_pkts,applied_delay_mean_ms,src_to_dst_iat_ms_min,src_to_dst_iat_ms_max,src_to_dst_iat_ms_mean,src_to_dst_iat_ms_std,dst_to_src_iat_ms_min,dst_to_src_iat_ms_max,dst_to_src_iat_ms_mean,dst_to_src_iat_ms_std,pkt_len_min,pkt_len_max,pkt_len_mean,pkt_len_std
+captures\attack_base_packets.csv,1,3143.88108253479,34518,1016,202,201,0.0,0.0,1011.1000537872314,10.437431901988417,70.77067596232119,0.21219253540039062,10.531902313232422,5.151839991707114,1.2362039732330508,2.0,173.0,88.17369727047146,83.76468225339725
