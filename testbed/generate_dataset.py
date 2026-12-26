@@ -6,14 +6,14 @@ from paho.mqtt.packettypes import PacketTypes
 
 PYTHON = sys.executable
 PROXY_SCRIPT = r"testbed\proxy_cli.py"
-OUT_DATASET = r"captures\mqtt_dataset_v1.csv"
+OUT_DATASET = r"captures\mqtt_dataset_v2.csv"
 FLOWS_PER_CLASS = 20
 
 SCENARIOS = [
-    {"name": "benign",       "kind": "benign", "delay_max": 0,   "label": 0},
-    {"name": "attack_base",  "kind": "attack", "delay_max": 0,   "label": 1},
-    {"name": "attack_50ms",  "kind": "attack", "delay_max": 50,  "label": 1},
-    {"name": "attack_150ms", "kind": "attack", "delay_max": 150, "label": 1},
+    {"name": "benign",       "kind": "benign", "delay_min": 10, "delay_max": 50,  "label": 0},
+    {"name": "attack_base",  "kind": "attack", "delay_min": 0,  "delay_max": 0,   "label": 1},
+    {"name": "attack_50ms",  "kind": "attack", "delay_min": 0,  "delay_max": 50,  "label": 1},
+    {"name": "attack_150ms", "kind": "attack", "delay_min": 0,  "delay_max": 150, "label": 1},
 ]
 
 def wait_for_port(host, port, timeout=5.0):
@@ -26,7 +26,7 @@ def wait_for_port(host, port, timeout=5.0):
             time.sleep(0.1)
     return False
 
-def send_benign(num_msgs, client_id):
+def send_benign(num_msgs, client_id, d_min, d_max):
     client = mqtt.Client(
         callback_api_version=mqtt.CallbackAPIVersion.VERSION2,
         client_id=client_id,
@@ -38,12 +38,12 @@ def send_benign(num_msgs, client_id):
         t = round(random.uniform(22.0, 29.5), 2)
         h = round(random.uniform(45.0, 65.0), 1)
         client.publish("smarthome/livingroom/telemetry", payload=f'{{"t":{t},"h":{h}}}', qos=1)
-        time.sleep(random.uniform(0.01, 0.05))
+        time.sleep(random.uniform(d_min / 1000.0, d_max / 1000.0))
     time.sleep(0.5)
     client.loop_stop()
     client.disconnect()
 
-def send_attack(num_msgs, client_id, pad_bytes):
+def send_attack(num_msgs, client_id, pad_bytes, d_min, d_max):
     client = mqtt.Client(
         callback_api_version=mqtt.CallbackAPIVersion.VERSION2,
         client_id=client_id,
@@ -55,6 +55,8 @@ def send_attack(num_msgs, client_id, pad_bytes):
         props = Properties(PacketTypes.PUBLISH)
         props.UserProperty = [("pad", "X" * pad_bytes)]
         client.publish("smarthome/door/cmd", payload=f"UNLOCK_{i}", qos=1, properties=props)
+        if d_max > 0:
+            time.sleep(random.uniform(d_min / 1000.0, d_max / 1000.0))
     time.sleep(0.5)
     client.loop_stop()
     client.disconnect()
@@ -99,13 +101,14 @@ def main():
     rows = []
 
     for sc in SCENARIOS:
-        print(f"\n=== Collecting {FLOWS_PER_CLASS} flows for: {sc['name']} (delay 0-{sc['delay_max']}ms) ===")
+        print(f"\n=== Collecting {FLOWS_PER_CLASS} flows for: {sc['name']} (client jitter {sc['delay_min']}-{sc['delay_max']}ms) ===")
         for i in range(1, FLOWS_PER_CLASS + 1):
             if os.path.exists(tmp_csv):
                 os.remove(tmp_csv)
             num_msgs = random.randint(120, 220)
+            # Proxy runs with 0 delay so packets aren't coalesced in the socket buffer
             proc = subprocess.Popen(
-                [PYTHON, PROXY_SCRIPT, str(sc["delay_max"]), tmp_csv],
+                [PYTHON, PROXY_SCRIPT, "0", tmp_csv],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             )
             try:
@@ -114,10 +117,10 @@ def main():
                     continue
                 cid = f"{sc['name']}_{i:02d}"
                 if sc["kind"] == "benign":
-                    send_benign(num_msgs, cid)
+                    send_benign(num_msgs, cid, sc["delay_min"], sc["delay_max"])
                 else:
                     pad_bytes = random.choice([96, 128, 160])
-                    send_attack(num_msgs, cid, pad_bytes)
+                    send_attack(num_msgs, cid, pad_bytes, sc["delay_min"], sc["delay_max"])
             finally:
                 proc.terminate()
                 proc.wait(timeout=5)
@@ -126,7 +129,7 @@ def main():
                 feat = extract_features(tmp_csv, sc["name"], sc["label"], i, num_msgs)
                 if feat is not None:
                     rows.append(feat)
-                    print(f"  [{i:02d}/{FLOWS_PER_CLASS}] {num_msgs} msgs -> {feat['in_bytes']}B, iat={feat['src_to_dst_iat_ms_mean']:.1f}ms")
+                    print(f"  [{i:02d}/{FLOWS_PER_CLASS}] {num_msgs} msgs -> {feat['in_pkts']} pkts, dur={feat['flow_duration_ms']:.0f}ms, iat={feat['src_to_dst_iat_ms_mean']:.1f}ms")
                 else:
                     print(f"  [{i:02d}/{FLOWS_PER_CLASS}] EMPTY CSV")
 
@@ -137,7 +140,8 @@ def main():
 
     print(f"\nSaved {OUT_DATASET} with shape {df_out.shape}")
     if len(df_out):
-        print(df_out.groupby("scenario")[["in_bytes", "applied_delay_mean_ms", "src_to_dst_iat_ms_mean"]].mean().round(2))
+        cols = ["flow_duration_ms", "in_bytes", "in_pkts", "src_to_dst_iat_ms_mean"]
+        print(df_out.groupby("scenario")[cols].mean().round(1).to_string())
 
 if __name__ == "__main__":
     main()
