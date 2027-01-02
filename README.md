@@ -4,8 +4,12 @@ Reproducible MQTT v5 evasion and defense audit on flow-level features (`captures
 
 ## Dataset & Integrity
 - **Flows:** 80 (20 each: `benign`, `attack_base`, `attack_50ms`, `attack_150ms`), 22 columns
+- `captures/mqtt_dataset_v2.csv` is a pilot/proof-of-concept dataset; `captures/archive_pilot/` contains superseded pilot runs.
 - **Checks:** 0 nulls, 0 duplicates, 0 negative numeric values
 - **Key fix:** Client-side pacing with proxy delay `0` to prevent TCP coalescing
+
+### Mandatory Drop-Before-Training Metadata Columns
+Drop `scenario`, `flow_id`, `num_msgs`, `pad_bytes`, and `applied_delay_mean_ms` before training.
 
 ## Results
 | Scenario | Centroid (Full) | LogReg (Timing) | LogReg (Full) | OOD Mahalanobis (`alpha=0.8`) |
