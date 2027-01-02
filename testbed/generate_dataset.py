@@ -8,6 +8,8 @@ import sys
 import time
 from pathlib import Path
 
+import pandas as pd
+
 PYTHON = sys.executable
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 PROXY_SCRIPT = PROJECT_ROOT / "testbed" / "proxy_cli.py"
@@ -94,8 +96,6 @@ def send_attack(num_msgs, client_id, pad_bytes, d_min, d_max, rng):
     client.disconnect()
 
 def extract_features(csv_path, scenario_name, label, flow_id, num_msgs, pad_bytes):
-    import pandas as pd
-
     df = pd.read_csv(csv_path)
     if len(df) == 0:
         return None
